@@ -15,6 +15,7 @@ import { AudioDriver, audioSupported, estimateTempo } from './core/audio.js';
 import { BrandKit, listBrands, saveBrand, deleteBrand } from './core/brand.js';
 import { AdComposer, TEMPLATES, TEMPLATE_KEYS } from './core/ad.js';
 import { AdRenderer, analyzeTrack } from './core/ad-renderer.js';
+import { mountIntro } from './intro.js';
 
 const $ = (s) => document.querySelector(s);
 const $$ = (s) => Array.from(document.querySelectorAll(s));
@@ -28,6 +29,8 @@ const stage = $('#stage');
 const fluidCanvas = $('#fluid');
 const overlay = $('#overlay');
 const octx = overlay.getContext('2d');
+// declared up here because boot code calls syncInteraction() before the presets section runs
+const interactionRow = $('#interactionRow');
 
 const probe = LokFluid.probe();
 if (!probe.ok) {
@@ -81,6 +84,11 @@ function seedMotion() {
 }
 seedMotion();
 fluid.start();
+
+// a shared link must show exactly the shared motion, so no intro splats there
+const intro = mountIntro(fluid, { reducedMotion: reduced, splats: !shared });
+if (!shared) intro.play();
+$('#introBtn').addEventListener('click', () => intro.play());
 
 // ---------------------------------------------------------------------------
 // overlay render loop (objects drawn on a 2D canvas above the fluid)
@@ -410,7 +418,6 @@ $('#objOpacity').addEventListener('input', (e) => {
 // ---------------------------------------------------------------------------
 // interaction presets — how object and fluid meet
 // ---------------------------------------------------------------------------
-const interactionRow = $('#interactionRow');
 INTERACTION_KEYS.forEach(k => {
   const b = document.createElement('button');
   b.className = 'chip';

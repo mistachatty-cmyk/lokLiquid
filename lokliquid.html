@@ -102,6 +102,7 @@ input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:13px;heigh
   max-width:86vw;text-align:center}
 #toast.on{opacity:1;transform:translateX(-50%) translateY(0)}
 
+#unsupported[hidden]{display:none}
 #unsupported{position:fixed;inset:0;z-index:50;display:grid;place-items:center;
   background:var(--bg);padding:30px;text-align:center;font-size:12px;line-height:1.7}
 #helpPop{position:fixed;z-index:60;max-width:min(300px,84vw);background:#EDE9E3;color:#0B0A09;
@@ -130,6 +131,22 @@ body.help-mode #stage{opacity:.5}
 .note,#shareNote{font-size:9px;color:var(--dim);text-transform:none;letter-spacing:0;
   padding-top:8px;line-height:1.5}
 @media(prefers-reduced-motion:reduce){*{transition-duration:.01ms !important}}
+#intro[hidden]{display:none}
+#intro{position:fixed;inset:0;z-index:40;cursor:pointer}
+#intro canvas{position:absolute;inset:0;width:100%;height:100%}
+.introTitle{position:absolute;left:0;right:0;top:50%;transform:translateY(-50%);text-align:center;
+  font-size:clamp(30px,11vw,88px);font-weight:700;letter-spacing:.04em;filter:url(#melt);pointer-events:none}
+.introTitle b{color:var(--acc)}
+.introCredit{position:absolute;left:0;right:0;bottom:calc(14px + env(safe-area-inset-bottom));text-align:center}
+.introCredit,.credit{font-size:9px;letter-spacing:.06em;color:var(--dim)}
+.introCredit a,.credit a{color:var(--ink)}
+.credit{text-align:center;pointer-events:auto}
+.guide{position:fixed;z-index:39;pointer-events:none;border:1px dashed var(--acc);border-radius:5px;opacity:0;
+  box-shadow:0 0 10px rgba(200,255,77,.45),inset 0 0 8px rgba(200,255,77,.25);animation:sizzle .95s steps(14) both}
+.guide i{position:absolute;width:3px;height:3px;border-radius:50%;background:#F4FFD0;opacity:0;animation:spark .6s ease-out both}
+@keyframes sizzle{0%{opacity:0;transform:scale(1.08)}15%{opacity:1}30%{opacity:.35}45%{opacity:1;transform:scale(1)}80%{opacity:.8}100%{opacity:0}}
+@keyframes spark{0%{opacity:1;transform:translate(0,0)}100%{opacity:0;transform:translate(var(--dx),var(--dy))}}
+.dock .row button{flex:1 0 auto;min-width:max-content}
 </style>
 </head>
 <body>
@@ -141,7 +158,7 @@ body.help-mode #stage{opacity:.5}
 
 <div class="bar">
   <div class="mark"><b>lokLiquid</b> <span>/ lok-motion</span></div>
-  <div style="display:flex;align-items:center;gap:10px;pointer-events:auto"><div id="status">f0000 · seed 7</div><button id="helpBtn" title="Help mode — tap anything to learn what it does" style="flex:0 0 auto;width:26px;height:26px;padding:0;border-radius:50%;font-size:12px">?</button></div>
+  <div style="display:flex;align-items:center;gap:10px;pointer-events:auto"><div id="status">f0000 · seed 7</div><button id="introBtn" title="Replay the intro" style="flex:0 0 auto;height:26px;padding:0 8px">Intro</button><button id="helpBtn" title="Help mode — tap anything to learn what it does" style="flex:0 0 auto;width:26px;height:26px;padding:0;border-radius:50%;font-size:12px">?</button></div>
 </div>
 
 <div class="dock">
@@ -162,6 +179,7 @@ body.help-mode #stage{opacity:.5}
     <button data-help="open-tune" data-open="tune">Tune</button>
   </div>
   <div id="brand"></div>
+  <div class="credit">Powered by <a href="https://gsix.online" target="_blank" rel="noopener">Lok Services</a> / Designed by <a href="https://keepsakes.gsix.online" target="_blank" rel="noopener">GSix Designs</a></div>
 </div>
 
 <div id="scrim"></div>
@@ -401,6 +419,18 @@ body.help-mode #stage{opacity:.5}
     <button id="clearBtn">Clear</button>
   </div>
 </section>
+
+<div id="intro" hidden>
+  <canvas></canvas>
+  <div class="introTitle">lok<b>Liquid</b></div>
+  <div class="introCredit">Powered by <a href="https://gsix.online" target="_blank" rel="noopener">Lok Services</a> / Designed by <a href="https://keepsakes.gsix.online" target="_blank" rel="noopener">GSix Designs</a></div>
+</div>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <filter id="melt" x="-30%" y="-80%" width="160%" height="260%">
+    <feTurbulence type="fractalNoise" baseFrequency="0.012 0.03" numOctaves="2" seed="7" result="n"/>
+    <feDisplacementMap id="meltMap" in="SourceGraphic" in2="n" scale="0" xChannelSelector="R" yChannelSelector="G"/>
+  </filter>
+</svg>
 
 <div id="toast"></div>
 <div id="unsupported" hidden>
@@ -3819,6 +3849,127 @@ function makeFluidTool({ LokFluid, ObjectLayer, Capture, options = {} }) {
 }
 
 
+/* ===== src/intro.js ===== */
+/**
+ * lokLiquid — liquid opening
+ *
+ * Title -> liquid pours through it -> the dark drains away into the live fluid
+ * -> guide lines sizzle round each control group and hand over to the studio.
+ * Tap anywhere to skip. Replay with the Intro button.
+ *
+ * Purely visual apart from a few fixed splats (no randomness reaches the sim).
+ */
+const INTRO_MS = 2800;
+
+// visual-only scatter, repeatable without Math.random
+const introNoise = (n) => { const v = Math.sin(n * 127.1) * 43758.5453; return v - Math.floor(v); };
+
+function mountIntro(fluid, { reducedMotion = false, splats = true } = {}) {
+  const root = document.querySelector('#intro');
+  const veil = root.querySelector('canvas');
+  const g = veil.getContext('2d');
+  const warp = document.querySelector('#meltMap');
+  const title = root.querySelector('.introTitle');
+  let raf = 0, timers = [];
+
+  const blob = (x, y, r, t, k) => {
+    g.beginPath();
+    for (let i = 0; i <= 48; i++) {
+      const a = i / 48 * Math.PI * 2;
+      const rr = r * (1 + 0.13 * Math.sin(a * 3 + t * 5 + k) + 0.07 * Math.sin(a * 7 - t * 8 + k * 2));
+      g[i ? 'lineTo' : 'moveTo'](x + Math.cos(a) * rr, y + Math.sin(a) * rr);
+    }
+    g.closePath();
+  };
+
+  function sizzle() {
+    if (reducedMotion) return;
+    const groups = [...document.querySelectorAll('.bar .mark, .dock .row')].filter(e => e.offsetWidth);
+    groups.forEach((el, n) => {
+      const b = el.getBoundingClientRect();
+      const box = document.createElement('div');
+      box.className = 'guide';
+      Object.assign(box.style, {
+        left: b.left - 3 + 'px', top: b.top - 3 + 'px',
+        width: b.width + 6 + 'px', height: b.height + 6 + 'px', animationDelay: n * 110 + 'ms'
+      });
+      for (let i = 0; i < 14; i++) {
+        const s = document.createElement('i');
+        s.style.left = introNoise(n * 31 + i) * 100 + '%';
+        s.style.top = i % 2 ? '100%' : '0';
+        s.style.setProperty('--dx', (introNoise(i + n * 7) - 0.5) * 34 + 'px');
+        s.style.setProperty('--dy', (i % 2 ? 1 : -1) * (6 + introNoise(i * 5 + n) * 20) + 'px');
+        s.style.animationDelay = n * 110 + introNoise(i * 3 + n) * 500 + 'ms';
+        box.appendChild(s);
+      }
+      document.body.appendChild(box);
+      timers.push(setTimeout(() => box.remove(), 1600 + n * 110));
+    });
+  }
+
+  function finish() {
+    if (root.hidden) return;
+    cancelAnimationFrame(raf);
+    timers.forEach(clearTimeout); timers = [];
+    root.hidden = true;
+    sizzle();
+  }
+
+  function play() {
+    cancelAnimationFrame(raf);
+    timers.forEach(clearTimeout); timers = [];
+    document.querySelectorAll('.guide').forEach(e => e.remove());
+    root.hidden = false;
+    const w = veil.width = root.clientWidth, h = veil.height = root.clientHeight;
+    const cx = w / 2, cy = h / 2, far = Math.hypot(w, h) * 0.62;
+
+    if (splats) {
+      [0, 1, 2, 3, 4, 5].forEach(i => timers.push(setTimeout(() => {
+        const a = i / 6 * Math.PI * 2 + 0.4;
+        fluid.splat(0.5 + Math.cos(a) * 0.32, 0.5 + Math.sin(a) * 0.32,
+          -Math.sin(a) * 1100 - Math.cos(a) * 500, Math.cos(a) * 1100 - Math.sin(a) * 500);
+      }, 500 + i * 130)));
+    }
+
+    const start = performance.now();
+    const frame = (now) => {
+      const p = Math.min(1, (now - start) / (reducedMotion ? 600 : INTRO_MS));
+      const t = (now - start) / 1000;
+      g.globalCompositeOperation = 'source-over';
+      g.clearRect(0, 0, w, h);
+      g.fillStyle = '#0B0A09';
+      g.fillRect(0, 0, w, h);
+      const pour = Math.max(0, (p - 0.3) / 0.7);
+      if (!reducedMotion && pour > 0) {
+        g.globalCompositeOperation = 'destination-out';
+        const e = pour * pour * (3 - 2 * pour);
+        blob(cx, cy, e * far, t, 1); g.fill();
+        for (let i = 0; i < 9; i++) {
+          const a = introNoise(i) * Math.PI * 2, d = (0.12 + introNoise(i + 20) * 0.3) * Math.max(w, h);
+          const q = Math.max(0, pour - i * 0.035);
+          if (q > 0) { blob(cx + Math.cos(a) * d, cy + Math.sin(a) * d, q * far * 0.4, t, i); g.fill(); }
+        }
+        g.globalCompositeOperation = 'source-over';
+        g.strokeStyle = `rgba(200,255,77,${0.7 * (1 - pour)})`;
+        g.lineWidth = 2;
+        blob(cx, cy, e * far, t, 1); g.stroke();
+      }
+      if (!reducedMotion) warp.setAttribute('scale', (Math.max(0, p - 0.18) * 55).toFixed(1));
+      title.style.opacity = String(1 - Math.max(0, (p - 0.55) / 0.35));
+      root.querySelector('.introCredit').style.opacity = String(1 - pour);
+      if (reducedMotion) root.style.opacity = String(1 - p);
+      if (p < 1) raf = requestAnimationFrame(frame);
+      else finish();
+    };
+    root.style.opacity = '1';
+    raf = requestAnimationFrame(frame);
+  }
+
+  root.addEventListener('pointerdown', (e) => { if (!e.target.closest('a')) finish(); });
+  return { play, finish };
+}
+
+
 /* ===== src/app.js ===== */
 /**
  * lokLiquid — app shell
@@ -3826,7 +3977,7 @@ function makeFluidTool({ LokFluid, ObjectLayer, Capture, options = {} }) {
  */
 
 const $ = (s) => document.querySelector(s);
-const $ = (s) => Array.from(document.querySelectorAll(s));
+const $$ = (s) => Array.from(document.querySelectorAll(s));
 
 const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
 
@@ -3837,6 +3988,8 @@ const stage = $('#stage');
 const fluidCanvas = $('#fluid');
 const overlay = $('#overlay');
 const octx = overlay.getContext('2d');
+// declared up here because boot code calls syncInteraction() before the presets section runs
+const interactionRow = $('#interactionRow');
 
 const probe = LokFluid.probe();
 if (!probe.ok) {
@@ -3890,6 +4043,11 @@ function seedMotion() {
 }
 seedMotion();
 fluid.start();
+
+// a shared link must show exactly the shared motion, so no intro splats there
+const intro = mountIntro(fluid, { reducedMotion: reduced, splats: !shared });
+if (!shared) intro.play();
+$('#introBtn').addEventListener('click', () => intro.play());
 
 // ---------------------------------------------------------------------------
 // overlay render loop (objects drawn on a 2D canvas above the fluid)
@@ -4048,19 +4206,19 @@ document.addEventListener('visibilitychange', () => {
 // ---------------------------------------------------------------------------
 // UI: mode buttons
 // ---------------------------------------------------------------------------
-$('[data-mode]').forEach(btn => {
+$$('[data-mode]').forEach(btn => {
   btn.addEventListener('click', () => {
     mode = btn.dataset.mode;
-    $('[data-mode]').forEach(b => b.classList.toggle('on', b === btn));
+    $$('[data-mode]').forEach(b => b.classList.toggle('on', b === btn));
     if (mode !== 'move') { selected = null; renderLayers(); }
   });
 });
 
 // presets
-$('[data-preset]').forEach(btn => {
+$$('[data-preset]').forEach(btn => {
   btn.addEventListener('click', () => {
     fluid.applyPreset(btn.dataset.preset);
-    $('[data-preset]').forEach(b => b.classList.toggle('on', b === btn));
+    $$('[data-preset]').forEach(b => b.classList.toggle('on', b === btn));
     syncSliders();
   });
 });
@@ -4105,7 +4263,7 @@ SYMBOL_NAMES.forEach(name => {
     selected = o;
     closeSheets();
     mode = 'move';
-    $('[data-mode]').forEach(b2 => b2.classList.toggle('on', b2.dataset.mode === 'move'));
+    $$('[data-mode]').forEach(b2 => b2.classList.toggle('on', b2.dataset.mode === 'move'));
     renderLayers();
   });
   symbolGrid.appendChild(b);
@@ -4149,7 +4307,7 @@ $('#addText').addEventListener('click', async () => {
   $('#textInput').value = '';
   closeSheets();
   mode = 'move';
-  $('[data-mode]').forEach(b => b.classList.toggle('on', b.dataset.mode === 'move'));
+  $$('[data-mode]').forEach(b => b.classList.toggle('on', b.dataset.mode === 'move'));
   renderLayers();
 });
 
@@ -4219,7 +4377,6 @@ $('#objOpacity').addEventListener('input', (e) => {
 // ---------------------------------------------------------------------------
 // interaction presets — how object and fluid meet
 // ---------------------------------------------------------------------------
-const interactionRow = $('#interactionRow');
 INTERACTION_KEYS.forEach(k => {
   const b = document.createElement('button');
   b.className = 'chip';
@@ -4380,16 +4537,16 @@ $('#clearBtn').addEventListener('click', () => {
 // sheets
 // ---------------------------------------------------------------------------
 function openSheet(name) {
-  $('.sheet').forEach(s => s.classList.toggle('open', s.dataset.sheet === name));
+  $$('.sheet').forEach(s => s.classList.toggle('open', s.dataset.sheet === name));
   $('#scrim').classList.toggle('on', !!name);
 }
 function closeSheets() {
-  $('.sheet').forEach(s => s.classList.remove('open'));
+  $$('.sheet').forEach(s => s.classList.remove('open'));
   $('#scrim').classList.remove('on');
 }
-$('[data-open]').forEach(b => b.addEventListener('click', () => openSheet(b.dataset.open)));
+$$('[data-open]').forEach(b => b.addEventListener('click', () => openSheet(b.dataset.open)));
 $('#openGallery').addEventListener('click', () => openSheet('gallery'));
-$('[data-close]').forEach(b => b.addEventListener('click', closeSheets));
+$$('[data-close]').forEach(b => b.addEventListener('click', closeSheets));
 $('#scrim').addEventListener('click', closeSheets);
 
 // ---------------------------------------------------------------------------
@@ -4500,7 +4657,7 @@ $('#importInput').addEventListener('change', async (e) => {
     const o = layer.add(object);
     selected = o;
     mode = 'move';
-    $('[data-mode]').forEach(b => b.classList.toggle('on', b.dataset.mode === 'move'));
+    $$('[data-mode]').forEach(b => b.classList.toggle('on', b.dataset.mode === 'move'));
     closeSheets();
     renderLayers();
     status.textContent = '';
@@ -4520,7 +4677,7 @@ const audio = new AudioDriver(fluid, layer);
 let audioLoaded = false;
 
 if (!audioSupported()) {
-  $('#auto button').forEach(b => b.disabled = true);
+  $$('#auto button').forEach(b => b.disabled = true);
   $('#audioStatus').textContent = 'Web Audio is unavailable in this browser.';
 }
 

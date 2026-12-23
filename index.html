@@ -102,6 +102,7 @@ input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:13px;heigh
   max-width:86vw;text-align:center}
 #toast.on{opacity:1;transform:translateX(-50%) translateY(0)}
 
+#unsupported[hidden]{display:none}
 #unsupported{position:fixed;inset:0;z-index:50;display:grid;place-items:center;
   background:var(--bg);padding:30px;text-align:center;font-size:12px;line-height:1.7}
 #helpPop{position:fixed;z-index:60;max-width:min(300px,84vw);background:#EDE9E3;color:#0B0A09;
@@ -130,6 +131,22 @@ body.help-mode #stage{opacity:.5}
 .note,#shareNote{font-size:9px;color:var(--dim);text-transform:none;letter-spacing:0;
   padding-top:8px;line-height:1.5}
 @media(prefers-reduced-motion:reduce){*{transition-duration:.01ms !important}}
+#intro[hidden]{display:none}
+#intro{position:fixed;inset:0;z-index:40;cursor:pointer}
+#intro canvas{position:absolute;inset:0;width:100%;height:100%}
+.introTitle{position:absolute;left:0;right:0;top:50%;transform:translateY(-50%);text-align:center;
+  font-size:clamp(30px,11vw,88px);font-weight:700;letter-spacing:.04em;filter:url(#melt);pointer-events:none}
+.introTitle b{color:var(--acc)}
+.introCredit{position:absolute;left:0;right:0;bottom:calc(14px + env(safe-area-inset-bottom));text-align:center}
+.introCredit,.credit{font-size:9px;letter-spacing:.06em;color:var(--dim)}
+.introCredit a,.credit a{color:var(--ink)}
+.credit{text-align:center;pointer-events:auto}
+.guide{position:fixed;z-index:39;pointer-events:none;border:1px dashed var(--acc);border-radius:5px;opacity:0;
+  box-shadow:0 0 10px rgba(200,255,77,.45),inset 0 0 8px rgba(200,255,77,.25);animation:sizzle .95s steps(14) both}
+.guide i{position:absolute;width:3px;height:3px;border-radius:50%;background:#F4FFD0;opacity:0;animation:spark .6s ease-out both}
+@keyframes sizzle{0%{opacity:0;transform:scale(1.08)}15%{opacity:1}30%{opacity:.35}45%{opacity:1;transform:scale(1)}80%{opacity:.8}100%{opacity:0}}
+@keyframes spark{0%{opacity:1;transform:translate(0,0)}100%{opacity:0;transform:translate(var(--dx),var(--dy))}}
+.dock .row button{flex:1 0 auto;min-width:max-content}
 </style>
 </head>
 <body>
@@ -141,7 +158,7 @@ body.help-mode #stage{opacity:.5}
 
 <div class="bar">
   <div class="mark"><b>lokLiquid</b> <span>/ lok-motion</span></div>
-  <div style="display:flex;align-items:center;gap:10px;pointer-events:auto"><div id="status">f0000 · seed 7</div><button id="helpBtn" title="Help mode — tap anything to learn what it does" style="flex:0 0 auto;width:26px;height:26px;padding:0;border-radius:50%;font-size:12px">?</button></div>
+  <div style="display:flex;align-items:center;gap:10px;pointer-events:auto"><div id="status">f0000 · seed 7</div><button id="introBtn" title="Replay the intro" style="flex:0 0 auto;height:26px;padding:0 8px">Intro</button><button id="helpBtn" title="Help mode — tap anything to learn what it does" style="flex:0 0 auto;width:26px;height:26px;padding:0;border-radius:50%;font-size:12px">?</button></div>
 </div>
 
 <div class="dock">
@@ -162,6 +179,7 @@ body.help-mode #stage{opacity:.5}
     <button data-help="open-tune" data-open="tune">Tune</button>
   </div>
   <div id="brand"></div>
+  <div class="credit">Powered by <a href="https://gsix.online" target="_blank" rel="noopener">Lok Services</a> / Designed by <a href="https://keepsakes.gsix.online" target="_blank" rel="noopener">GSix Designs</a></div>
 </div>
 
 <div id="scrim"></div>
@@ -401,6 +419,18 @@ body.help-mode #stage{opacity:.5}
     <button id="clearBtn">Clear</button>
   </div>
 </section>
+
+<div id="intro" hidden>
+  <canvas></canvas>
+  <div class="introTitle">lok<b>Liquid</b></div>
+  <div class="introCredit">Powered by <a href="https://gsix.online" target="_blank" rel="noopener">Lok Services</a> / Designed by <a href="https://keepsakes.gsix.online" target="_blank" rel="noopener">GSix Designs</a></div>
+</div>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <filter id="melt" x="-30%" y="-80%" width="160%" height="260%">
+    <feTurbulence type="fractalNoise" baseFrequency="0.012 0.03" numOctaves="2" seed="7" result="n"/>
+    <feDisplacementMap id="meltMap" in="SourceGraphic" in2="n" scale="0" xChannelSelector="R" yChannelSelector="G"/>
+  </filter>
+</svg>
 
 <div id="toast"></div>
 <div id="unsupported" hidden>

@@ -25,6 +25,7 @@ const FILES = [
   'src/core/ad-renderer.js',
   'src/core/help.js',
   'src/shell/tool-contract.js',
+  'src/intro.js',
   'src/app.js'
 ];
 
@@ -51,7 +52,8 @@ if (dupes.length) {
 
 const html = readFileSync('index.html', 'utf8')
   .replace('<script type="module" src="./src/app.js"></script>',
-           '<script type="module">\n' + bundle + '\n</script>');
+           // a function, so `$$` in the bundle is not read as a replacement pattern
+           () => '<script type="module">\n' + bundle + '\n</script>');
 
 writeFileSync('lokliquid.html', html);
 console.log(`Built lokliquid.html — ${(html.length / 1024).toFixed(0)}KB, ${FILES.length} modules`);
