@@ -96,6 +96,12 @@ input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:13px;heigh
 .cellbar span{font-size:9px;color:var(--dim);flex:1;font-variant-numeric:tabular-nums}
 .mini{padding:5px 6px;font-size:8px;flex:0 0 auto}
 
+#firstTouch{position:fixed;left:0;right:0;top:38%;z-index:4;text-align:center;pointer-events:none;
+  padding:0 24px;opacity:0;transition:opacity .5s;text-shadow:0 0 14px var(--bg),0 0 4px var(--bg)}
+#firstTouch.on{opacity:1}
+#firstTouch b{display:block;font-size:22px;font-weight:500;letter-spacing:-.01em;margin-bottom:8px}
+#firstTouch span{font-size:12px;line-height:1.6;opacity:.75}
+
 #toast{position:fixed;left:50%;bottom:118px;transform:translateX(-50%) translateY(12px);
   z-index:20;background:var(--ink);color:var(--bg);padding:9px 14px;border-radius:20px;
   font-size:10px;letter-spacing:.04em;opacity:0;pointer-events:none;transition:all .24s;
@@ -432,6 +438,7 @@ body.help-mode #stage{opacity:.5}
   </filter>
 </svg>
 
+<div id="firstTouch" aria-hidden="true"><b>Drag to pour liquid</b><span>Then add Symbols or Text for it to flow around.</span></div>
 <div id="toast"></div>
 <div id="unsupported" hidden>
   <div style="max-width:340px">
@@ -4046,7 +4053,26 @@ fluid.start();
 
 // a shared link must show exactly the shared motion, so no intro splats there
 const intro = mountIntro(fluid, { reducedMotion: reduced, splats: !shared });
-if (!shared) intro.play();
+if (!shared) { intro.play(); invite(); }
+
+// Until the first touch, keep a slow pour going and say what to do, so nobody lands on a black canvas.
+// Fixed path, no randomness; the first tap anywhere ends it.
+function invite() {
+  const hint = $('#firstTouch');
+  let n = 0;
+  const show = setTimeout(() => hint.classList.add('on'), 3200);
+  const pour = setInterval(() => {
+    if (document.hidden) return;
+    const a = n++ * 0.62;
+    const x = 0.5 + Math.cos(a) * 0.27, y = 0.56 + Math.sin(a * 1.4) * 0.2;
+    fluid.splat(x, y, -Math.sin(a) * 1700, Math.cos(a * 1.4) * 1700);
+  }, reduced ? 1400 : 420);
+  addEventListener('pointerdown', function begin(e) {
+    if (e.target.closest?.('#intro')) return; // skipping the opening is not drawing yet
+    clearTimeout(show); clearInterval(pour); hint.classList.remove('on');
+    removeEventListener('pointerdown', begin, true);
+  }, true);
+}
 $('#introBtn').addEventListener('click', () => intro.play());
 
 // ---------------------------------------------------------------------------

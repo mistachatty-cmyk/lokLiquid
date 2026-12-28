@@ -87,7 +87,26 @@ fluid.start();
 
 // a shared link must show exactly the shared motion, so no intro splats there
 const intro = mountIntro(fluid, { reducedMotion: reduced, splats: !shared });
-if (!shared) intro.play();
+if (!shared) { intro.play(); invite(); }
+
+// Until the first touch, keep a slow pour going and say what to do, so nobody lands on a black canvas.
+// Fixed path, no randomness; the first tap anywhere ends it.
+function invite() {
+  const hint = $('#firstTouch');
+  let n = 0;
+  const show = setTimeout(() => hint.classList.add('on'), 3200);
+  const pour = setInterval(() => {
+    if (document.hidden) return;
+    const a = n++ * 0.62;
+    const x = 0.5 + Math.cos(a) * 0.27, y = 0.56 + Math.sin(a * 1.4) * 0.2;
+    fluid.splat(x, y, -Math.sin(a) * 1700, Math.cos(a * 1.4) * 1700);
+  }, reduced ? 1400 : 420);
+  addEventListener('pointerdown', function begin(e) {
+    if (e.target.closest?.('#intro')) return; // skipping the opening is not drawing yet
+    clearTimeout(show); clearInterval(pour); hint.classList.remove('on');
+    removeEventListener('pointerdown', begin, true);
+  }, true);
+}
 $('#introBtn').addEventListener('click', () => intro.play());
 
 // ---------------------------------------------------------------------------
