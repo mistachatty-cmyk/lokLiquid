@@ -20,7 +20,7 @@ html,body{margin:0;height:100%;overflow:hidden;background:var(--bg);color:var(--
 #overlay{pointer-events:none}
 
 .bar{position:fixed;top:0;left:0;right:0;z-index:5;
-  padding:calc(10px + env(safe-area-inset-top)) 14px 10px;
+  padding:calc(10px + var(--lok-top,env(safe-area-inset-top,0px))) 14px 10px;
   display:flex;justify-content:space-between;align-items:center;
   background:linear-gradient(to bottom,rgba(11,10,9,.85),transparent);pointer-events:none}
 .mark{font-size:11px;letter-spacing:.18em;text-transform:uppercase}
@@ -28,7 +28,7 @@ html,body{margin:0;height:100%;overflow:hidden;background:var(--bg);color:var(--
 #status{font-size:10px;color:var(--dim);font-variant-numeric:tabular-nums}
 
 .dock{position:fixed;left:0;right:0;bottom:0;z-index:5;
-  padding:10px 12px calc(6px + env(safe-area-inset-bottom));
+  padding:10px 12px calc(6px + var(--lok-bottom,env(safe-area-inset-bottom,0px)));
   background:linear-gradient(to top,rgba(11,10,9,.94) 60%,transparent);
   display:grid;gap:8px}
 .row{display:flex;gap:6px;flex-wrap:wrap}
@@ -51,7 +51,7 @@ select{text-transform:none;letter-spacing:0}
 #scrim.on{opacity:1;pointer-events:auto}
 .sheet{position:fixed;left:0;right:0;bottom:0;z-index:9;background:#121110;
   border-top:1px solid var(--line);border-radius:14px 14px 0 0;
-  padding:14px 14px calc(16px + env(safe-area-inset-bottom));
+  padding:14px 14px calc(16px + var(--lok-bottom,env(safe-area-inset-bottom,0px)));
   transform:translateY(101%);transition:transform .26s cubic-bezier(.2,.8,.2,1);
   max-height:78vh;overflow-y:auto;overscroll-behavior:contain}
 .sheet.open{transform:translateY(0)}
@@ -102,7 +102,7 @@ input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:13px;heigh
 #firstTouch b{display:block;font-size:22px;font-weight:500;letter-spacing:-.01em;margin-bottom:8px}
 #firstTouch span{font-size:12px;line-height:1.6;opacity:.75}
 
-#toast{position:fixed;left:50%;bottom:118px;transform:translateX(-50%) translateY(12px);
+#toast{position:fixed;left:50%;bottom:calc(118px + var(--lok-bottom,env(safe-area-inset-bottom,0px)));transform:translateX(-50%) translateY(12px);
   z-index:20;background:var(--ink);color:var(--bg);padding:9px 14px;border-radius:20px;
   font-size:10px;letter-spacing:.04em;opacity:0;pointer-events:none;transition:all .24s;
   max-width:86vw;text-align:center}
@@ -143,7 +143,7 @@ body.help-mode #stage{opacity:.5}
 .introTitle{position:absolute;left:0;right:0;top:50%;transform:translateY(-50%);text-align:center;
   font-size:clamp(30px,11vw,88px);font-weight:700;letter-spacing:.04em;filter:url(#melt);pointer-events:none}
 .introTitle b{color:var(--acc)}
-.introCredit{position:absolute;left:0;right:0;bottom:calc(14px + env(safe-area-inset-bottom));text-align:center}
+.introCredit{position:absolute;left:0;right:0;bottom:calc(14px + var(--lok-bottom,env(safe-area-inset-bottom,0px)));text-align:center}
 .introCredit,.credit{font-size:9px;letter-spacing:.06em;color:var(--dim)}
 .introCredit a,.credit a{color:var(--ink)}
 .credit{text-align:center;pointer-events:auto}
@@ -154,7 +154,15 @@ body.help-mode #stage{opacity:.5}
 @keyframes spark{0%{opacity:1;transform:translate(0,0)}100%{opacity:0;transform:translate(var(--dx),var(--dy))}}
 .dock .row button{flex:1 0 auto;min-width:max-content}
 </style>
-</head>
+    <meta name="mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <meta name="apple-mobile-web-app-title" content="lokLiquid">
+    <link rel="icon" type="image/png" sizes="192x192" href="/icons/icon-192.png">
+    <link rel="apple-touch-icon" href="/icons/apple-touch-icon.png">
+    <link rel="manifest" href="/manifest.webmanifest">
+    <script src="https://gsix.online/lok-immersion.js" data-app="lok-liquid" data-surface="game" data-calm="pull,press,tap,zoom" defer></script>
+  </head>
 <body>
 
 <div id="stage">
