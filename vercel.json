@@ -26,5 +26,5 @@
   "git": {
     "deploymentEnabled": false
   },
-  "ignoreCommand": "[ \"$VERCEL_GIT_COMMIT_REF\" = \"release/2026-12-29-review-fixes-build\" ] && exit 1 || exit 0"
+  "ignoreCommand": "[ \"$VERCEL_GIT_COMMIT_REF\" = \"claude/lok-immersion\" ] && [ \"$VERCEL_ENV\" = \"production\" ] && exit 1 || exit 0"
 }
